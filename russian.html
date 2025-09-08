@@ -1,0 +1,338 @@
+<!-- Look I know this is a bad practice but I am adding js in the html here,🥹-->
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Russian Character Practice</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h1>🇷🇺 Russian Character Practice</h1>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div>
+      <label for="char">Choose Character:</label>
+      <select id="char"></select>
+    </div>
+
+    <div>
+      <label for="count">Repetitions:</label>
+      <input type="number" id="count" min="1" max="50" value="5">
+    </div>
+
+    <button id="startBtn">Start</button>
+  </div>
+
+  <!-- Practice Area -->
+  <div class="practice-area">
+    <canvas id="practiceCanvas" width="500" height="500"></canvas>
+
+    <div class="buttons">
+      <button id="submitBtn">Submit ✓</button>
+      <button id="undoBtn">Undo</button>
+      <button id="clearBtn">Clear</button>
+      <button id="resetBtn">Clear All</button>
+    </div>
+
+    <p id="progress"></p>
+  </div>
+    <!-- Celebration Popup -->
+    <div id="catPopup" class="cat-popup hidden">
+      <div class="cat-content">
+        <img src="cat.jpg" alt ="Warning: ⚠️Don't forget to practice or my soul may haunt you." />
+        <p>I'm proud of you baby! 🥺💖</p>
+    <button onclick="closePopup()">Close</button>
+  </div>
+</div>
+
+  <script>
+    // ---------- state ----------
+    let canvas, ctx;
+    let drawing = false;
+    let repetitions = 0;
+    // attempts: array of completed attempts (each attempt is array of strokes)
+    let attempts = [];
+    // current attempt: array of strokes; stroke = array of points {x,y}
+    let currentAttempt = [];
+    // current stroke while drawing
+    let currentStroke = [];
+
+    // 33 uppercase Russian letters
+    const russianLetters = [
+      "А","Б","В","Г","Д","Е","Ё","Ж","З","И","Й",
+      "К","Л","М","Н","О","П","Р","С","Т","У","Ф",
+      "Х","Ц","Ч","Ш","Щ","Ъ","Ы","Ь","Э","Ю","Я"
+    ];
+
+    // ---------- UI refs ----------
+    const startBtn = document.getElementById('startBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const progressP = document.getElementById('progress');
+
+    // populate dropdown and hook start
+    window.onload = () => {
+      const charSelect = document.getElementById('char');
+      russianLetters.forEach(letter => {
+        const o = document.createElement('option');
+        o.value = letter; o.textContent = letter;
+        charSelect.appendChild(o);
+      });
+
+      startBtn.addEventListener('click', startPractice);
+      submitBtn.addEventListener('click', submitRep);
+      undoBtn.addEventListener('click', undoStroke);
+      clearBtn.addEventListener('click', clearCurrentAttempt);
+      resetBtn.addEventListener('click', resetPractice);
+
+      // disable submit/undo/clear/reset until start
+      setButtonsEnabled(false);
+    };
+
+    // ---------- start practice ----------
+    function startPractice() {
+      canvas = document.getElementById('practiceCanvas');
+      ctx = canvas.getContext('2d');
+
+      // initialise
+      attempts = [];
+      currentAttempt = [];
+      currentStroke = [];
+
+      repetitions = parseInt(document.getElementById('count').value) || 1;
+      // optional: allow user to change character mid-session - pick current
+      drawBackgroundChar();
+      updateProgress();
+      setButtonsEnabled(true);
+
+      enableDrawing();
+    }
+
+    // draw faint background char
+    function drawBackgroundChar() {
+      const char = document.getElementById('char').value;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.font = "300px serif";
+      ctx.fillStyle = "#ddd";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(char, canvas.width / 2, canvas.height / 2);
+    }
+
+    // ---------- mapping screen -> canvas coordinates ----------
+    function getCanvasPos(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    // ---------- drawing handlers ----------
+    function enableDrawing() {
+      // Mouse
+      canvas.onmousedown = (e) => {
+        if (attempts.length >= repetitions) return;
+        drawing = true;
+        currentStroke = [];
+        const p = getCanvasPos(e.clientX, e.clientY);
+        ctx.beginPath();
+        drawLine(p.x, p.y);
+        currentStroke.push(p);
+      };
+      canvas.onmousemove = (e) => {
+        if (!drawing || attempts.length >= repetitions) return;
+        const p = getCanvasPos(e.clientX, e.clientY);
+        drawLine(p.x, p.y);
+        currentStroke.push(p);
+      };
+      canvas.onmouseup = () => {
+        if (drawing) finishStroke();
+      };
+      canvas.onmouseleave = () => {
+        // if pointer leaves while drawing, treat as end of stroke
+        if (drawing) finishStroke();
+      };
+
+      // Touch
+      canvas.ontouchstart = (e) => {
+        e.preventDefault();
+        if (attempts.length >= repetitions) return;
+        drawing = true;
+        currentStroke = [];
+        const t = e.touches[0];
+        const p = getCanvasPos(t.clientX, t.clientY);
+        ctx.beginPath();
+        drawLine(p.x, p.y);
+        currentStroke.push(p);
+      };
+      canvas.ontouchmove = (e) => {
+        e.preventDefault();
+        if (!drawing || attempts.length >= repetitions) return;
+        const t = e.touches[0];
+        const p = getCanvasPos(t.clientX, t.clientY);
+        drawLine(p.x, p.y);
+        currentStroke.push(p);
+      };
+      canvas.ontouchend = (e) => {
+        // touchend has no touches; still finish stroke
+        if (drawing) finishStroke();
+      };
+    }
+
+    function drawLine(x, y) {
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#000";
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+    }
+
+    // finish stroke: add stroke to currentAttempt (but DO NOT submit attempt)
+    function finishStroke() {
+      drawing = false;
+      ctx.beginPath();
+      if (currentStroke && currentStroke.length) {
+        currentAttempt.push(currentStroke.slice());
+        currentStroke = [];
+      }
+      // redraw so stroke is smooth/complete
+      redrawCurrentAttempt();
+      updateButtonsState();
+    }
+
+    // redraw only the background + currentAttempt strokes
+    function redrawCurrentAttempt() {
+      // draw background char
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      drawBackgroundChar();
+
+      // draw currentAttempt strokes
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#000";
+      currentAttempt.forEach(stroke => {
+        if (!stroke.length) return;
+        ctx.beginPath();
+        ctx.moveTo(stroke[0].x, stroke[0].y);
+        for (let i = 1; i < stroke.length; i++) {
+          ctx.lineTo(stroke[i].x, stroke[i].y);
+        }
+        ctx.stroke();
+      });
+    }
+
+    // ---------- submit one repetition ----------
+    function submitRep() {
+      if (!currentAttempt.length) {
+        alert("Draw at least one stroke before submitting this repetition.");
+        return;
+      }
+      if (attempts.length >= repetitions) {
+        alert("You've already completed the target repetitions.");
+        return;
+      }
+
+      // store this attempt (so attempts.length used for progress)
+      attempts.push(currentAttempt.slice());
+      currentAttempt = [];
+      currentStroke = [];
+      updateProgress();
+
+      // small celebration
+      document.body.classList.add('celebrate');
+      document.querySelector('.practice-area')?.classList.add('success');
+      setTimeout(()=> {
+        document.body.classList.remove('celebrate');
+        document.querySelector('.practice-area')?.classList.remove('success');
+      }, 600);
+
+      // clear canvas for next attempt (shows background)
+      drawBackgroundChar();
+      updateButtonsState();
+    }
+
+    // ---------- undo last stroke of current attempt ----------
+    function undoStroke() {
+      if (currentAttempt.length > 0) {
+        currentAttempt.pop();
+        redrawCurrentAttempt();
+      } else {
+        alert("Nothing to undo in the current attempt.");
+      }
+      updateButtonsState();
+    }
+
+    // ---------- clear current attempt (not submitted ones) ----------
+    function clearCurrentAttempt() {
+      currentAttempt = [];
+      currentStroke = [];
+      drawBackgroundChar();
+      updateButtonsState();
+    }
+
+    // ---------- reset everything ----------
+    function resetPractice() {
+      if (!confirm("Reset everything and clear progress?")) return;
+      attempts = [];
+      currentAttempt = [];
+      currentStroke = [];
+      drawBackgroundChar();
+      updateProgress();
+      updateButtonsState();
+    }
+
+    // ---------- helpers ----------
+    function updateProgress() {
+  const completed = attempts.length;
+  progressP.innerText = `Completed: ${completed} / ${repetitions}`;
+
+  // update CSS progress var for progress bar if your CSS uses it
+  const pct = Math.round((completed / repetitions) * 100) + "%";
+  document.documentElement.style.setProperty('--progress', pct);
+
+  // toggle buttons if done
+  if (completed >= repetitions) {
+    setButtonsEnabled(false);
+    
+    // show cat popup
+    document.getElementById("catPopup").classList.remove("hidden");
+    
+    // optional final celebration effect
+    document.body.classList.add('celebrate');
+    document.querySelector('.practice-area')?.classList.add('success');
+    setTimeout(()=> {
+      document.body.classList.remove('celebrate');
+      document.querySelector('.practice-area')?.classList.remove('success');
+    }, 600);
+  }
+}
+
+
+    function setButtonsEnabled(enabled) {
+      submitBtn.disabled = !enabled;
+      undoBtn.disabled = !enabled;
+      clearBtn.disabled = !enabled;
+      resetBtn.disabled = !enabled;
+    }
+
+    function updateButtonsState() {
+      // disable submit when no strokes in current attempt or already done full repetitions
+      submitBtn.disabled = (currentAttempt.length === 0) || (attempts.length >= repetitions);
+      undoBtn.disabled = (currentAttempt.length === 0);
+      clearBtn.disabled = (currentAttempt.length === 0);
+      resetBtn.disabled = false;
+    }
+    
+     function closePopup() {
+    document.getElementById("catPopup").classList.add("hidden");
+    }
+
+  </script>
+</body>
+</html>

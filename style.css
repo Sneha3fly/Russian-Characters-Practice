@@ -1,0 +1,230 @@
+/* ---------- Global Dark Theme ---------- */
+:root {
+  --bg: #121212;
+  --card: #1e1e1e;
+  --text: #e0e0e0;
+  --accent: #4ade80; /* green like Duolingo */
+  --accent-hover: #22c55e;
+  --danger: #ef4444;
+  --progress: 0%;
+  --radius: 12px;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem;
+  transition: background 0.3s;
+}
+
+h1 {
+  color: var(--accent);
+  font-size: 2rem;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+/* ---------- Controls ---------- */
+.controls {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.controls label {
+  margin-right: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.controls input,
+.controls select,
+button {
+  background: var(--card);
+  border: 1px solid #333;
+  border-radius: var(--radius);
+  color: var(--text);
+  padding: 0.5rem 0.8rem;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.controls input:focus,
+.controls select:focus {
+  outline: 2px solid var(--accent);
+}
+
+button {
+  background: var(--accent);
+  color: #000;
+  font-weight: 600;
+}
+
+button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+button:disabled {
+  background: #333;
+  color: #777;
+  cursor: not-allowed;
+}
+
+/* ---------- Practice Area ---------- */
+.practice-area {
+  background: var(--card);
+  padding: 1rem;
+  border-radius: var(--radius);
+  box-shadow: 0 0 20px rgba(0,0,0,0.3);
+  text-align: center;
+  margin-top: 1rem;
+  width: 550px;
+  max-width: 100%;
+}
+
+canvas {
+  background: #000;
+  border: 2px dashed #444;
+  border-radius: var(--radius);
+  display: block;
+  margin: 0 auto 1rem auto;
+  touch-action: none; /* Prevents scrolling when drawing */
+}
+
+.buttons {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+#progress {
+  font-size: 1rem;
+  margin-top: 0.5rem;
+}
+
+/* ---------- Progress Celebration ---------- */
+.practice-area.success {
+  animation: glow 0.6s ease-out;
+}
+
+@keyframes glow {
+  0% { box-shadow: 0 0 0px var(--accent); }
+  50% { box-shadow: 0 0 25px var(--accent); }
+  100% { box-shadow: 0 0 0px var(--accent); }
+}
+
+body.celebrate {
+  animation: bgflash 0.6s;
+}
+
+@keyframes bgflash {
+  0% { background: #1a1a1a; }
+  50% { background: #003300; }
+  100% { background: var(--bg); }
+}
+
+/* ---------- Special Buttons ---------- */
+#undoBtn {
+  background: #facc15;
+  color: #000;
+}
+#undoBtn:hover:not(:disabled) {
+  background: #eab308;
+}
+
+#clearBtn {
+  background: #38bdf8;
+  color: #000;
+}
+#clearBtn:hover:not(:disabled) {
+  background: #0ea5e9;
+}
+
+#resetBtn {
+  background: var(--danger);
+  color: #fff;
+}
+#resetBtn:hover:not(:disabled) {
+  background: #dc2626;
+}
+/* Cat Celebration Popup */
+.cat-popup {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  animation: fadeIn 0.6s;
+}
+
+.cat-popup.hidden {
+  display: none;
+}
+
+.cat-content {
+  background: var(--card);
+  padding: 2rem;
+  border-radius: var(--radius);
+  text-align: center;
+  animation: popUp 0.7s ease;
+  max-width: 300px;
+}
+
+.cat-content img {
+  width: 150px;
+  margin-bottom: 1rem;
+  animation: bounce 2s infinite;
+}
+
+.cat-content p {
+  font-size: 1.2rem;
+  color: var(--accent);
+  margin-bottom: 1rem;
+}
+
+.cat-content button {
+  background: var(--accent);
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  font-weight: bold;
+  cursor: pointer;
+  color: #000;
+}
+.cat-content button:hover {
+  background: var(--accent-hover);
+}
+
+/* Animations */
+@keyframes popUp {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.cat-content p {
+  font-size: 1.3rem;
+  color: var(--accent);
+  margin-top: 0.5rem;
+  font-weight: bold;
+}
